@@ -1,5 +1,6 @@
 import { PoppinsText } from '@/components/PoppinsText';
 import { useToast } from '@/context/ToastContext';
+import { api } from '@/services/api';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
@@ -16,15 +17,27 @@ export default function ForgotPasswordScreen() {
       return;
     }
 
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      showToast('Please enter a valid email address', 'error');
+      return;
+    }
+
     try {
       setIsLoading(true);
-      // TODO: Implement password reset logic
-      // await auth().sendPasswordResetEmail(email);
+      const response = await api.forgotPassword(email);
+      
+      if (response.error) {
+        throw new Error(response.error.message || 'Failed to send reset link');
+      }
+      
       showToast('Password reset link sent to your email', 'success');
       router.back();
     } catch (error) {
       console.error('Password reset error:', error);
-      showToast('Failed to send reset link. Please try again.', 'error');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send reset link. Please try again.';
+      showToast(errorMessage, 'error');
     } finally {
       setIsLoading(false);
     }
